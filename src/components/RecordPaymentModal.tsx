@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { X, CreditCard, Calendar, User, Check, FileText } from "lucide-react";
+import { X, CreditCard, Calendar, User, Check, FileText, Camera, UploadCloud, Trash2, Eye } from "lucide-react";
 import { useGymStore } from "../lib/gym-store";
+import { compressImage } from "../lib/image-compressor";
 import { toast } from "sonner";
 
 export function RecordPaymentModal() {
@@ -46,6 +47,30 @@ export function RecordPaymentModal() {
     setPaymentForMember(null);
   };
 
+  const [receiptImage, setReceiptImage] = useState<string | undefined>(undefined);
+  const [compressing, setCompressing] = useState(false);
+  const [compressedSizeKB, setCompressedSizeKB] = useState<number | null>(null);
+
+  const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setCompressing(true);
+      const { base64, sizeKB, originalSizeKB } = await compressImage(file, {
+        maxWidth: 1280,
+        quality: 0.78,
+      });
+      setReceiptImage(base64);
+      setCompressedSizeKB(sizeKB);
+      toast.success(`Screenshot compressed: ${originalSizeKB}KB → ${sizeKB}KB (Sharp & Readable)`);
+    } catch (err) {
+      toast.error("Failed to process payment screenshot");
+    } finally {
+      setCompressing(false);
+    }
+  };
+
   const handleMemberChange = (id: string) => {
     setSelectedMemberId(id);
     const m = members.find((x) => x.id === id);
@@ -76,11 +101,14 @@ export function RecordPaymentModal() {
       category,
       installmentNumber: installmentIndex,
       notes: notes.trim() || `${category} Fee via ${method}`,
+      receiptImage,
     });
 
     toast.success(
       `Recorded ${settings.currencySymbol}${paidAmount.toLocaleString("en-IN")} via ${method} for ${memberName}!`
     );
+    setReceiptImage(undefined);
+    setCompressedSizeKB(null);
     handleClose();
   };
 
@@ -228,6 +256,64 @@ export function RecordPaymentModal() {
               placeholder="e.g. UPI Ref #4829104, Installment 2 of 3"
               className="w-full rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-emerald transition"
             />
+          </div>
+
+          {/* Payment Screenshot / Receipt Attachment */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Payment Screenshot / Receipt (Auto-Compressed)
+              </label>
+              {compressedSizeKB && (
+                <span className="text-[10px] font-mono text-emerald font-semibold">
+                  Compressed: {compressedSizeKB} KB
+                </span>
+              )}
+            </div>
+
+            {receiptImage ? (
+              <div className="p-3 rounded-xl border border-border bg-canvas flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <img
+                    src={receiptImage}
+                    alt="Receipt preview"
+                    className="h-12 w-12 rounded-lg object-cover border border-border shrink-0 bg-white"
+                  />
+                  <div className="text-xs overflow-hidden">
+                    <div className="font-semibold text-foreground truncate">Screenshot Attached</div>
+                    <div className="text-[11px] text-emerald font-medium">Ready for storage & sync</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReceiptImage(undefined);
+                    setCompressedSizeKB(null);
+                  }}
+                  className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
+                  title="Remove screenshot"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-border hover:border-foreground/40 bg-canvas/60 hover:bg-muted/30 cursor-pointer transition text-center">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleScreenshotChange}
+                  className="hidden"
+                  disabled={compressing}
+                />
+                <UploadCloud className="h-5 w-5 text-muted-foreground mb-1" />
+                <span className="text-xs font-medium text-foreground">
+                  {compressing ? "Compressing screenshot..." : "Upload UPI / Bank payment screenshot"}
+                </span>
+                <span className="text-[10px] text-muted-foreground mt-0.5">
+                  High-readability auto compression to keep sync fast & lightweight
+                </span>
+              </label>
+            )}
           </div>
 
           {/* Action Footer */}

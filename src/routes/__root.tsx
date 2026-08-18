@@ -10,6 +10,7 @@ import {
 
 import appCss from "../styles.css?url";
 import { GymProvider } from "../lib/gym-store";
+import { AuthProvider } from "../lib/auth-context";
 import { Toaster } from "sonner";
 
 function NotFoundComponent() {
@@ -114,10 +115,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <GymProvider>
-        <Outlet />
-        <Toaster position="top-right" richColors />
-      </GymProvider>
+      <AuthProvider>
+        <GymProvider>
+          <Outlet />
+          <Toaster position="top-right" richColors />
+        </GymProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

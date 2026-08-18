@@ -1,4 +1,23 @@
-import React, { createContext, useContext, useEffect, useState, useRef } from "react";
+import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from "react";
+import {
+  syncMemberToCloud,
+  deleteMemberFromCloud,
+  syncPaymentToCloud,
+  syncStaffToCloud,
+  deleteStaffFromCloud,
+  syncPlanToCloud,
+  deletePlanFromCloud,
+  syncSettingsToCloud,
+  syncUtilityBillToCloud,
+  deleteUtilityBillFromCloud,
+  fetchMembersFromCloud,
+  fetchPaymentsFromCloud,
+  fetchStaffFromCloud,
+  fetchPlansFromCloud,
+  fetchSettingsFromCloud,
+  fetchUtilityBillsFromCloud,
+  subscribeToRealtimeGymChanges,
+} from "./supabase";
 
 export type MemberStatus = "Active" | "Expiring" | "Expired" | "Partial" | "Frozen";
 
@@ -78,6 +97,7 @@ export interface Payment {
   installmentIndex?: number;
   totalInstallments?: number;
   notes?: string;
+  receiptImage?: string; // base64 compressed screenshot
 }
 
 export interface MembershipPlan {
@@ -93,10 +113,70 @@ export interface MembershipPlan {
   upgradeOpportunities: number;
 }
 
+export type UtilityCategory =
+  | "Electricity"
+  | "Water"
+  | "Rent"
+  | "Internet"
+  | "Maintenance"
+  | "Cleaning"
+  | "Amenities"
+  | "Other";
+
+export interface UtilityBill {
+  id: string;
+  name: string;
+  category: UtilityCategory;
+  amount: number;
+  billingPeriod: string;
+  dueDate: string;
+  status: "Paid" | "Pending" | "Overdue";
+  paidDate?: string;
+  paymentMethod?: "UPI" | "Bank" | "Cash" | "Card";
+  receiptNumber?: string;
+  receiptImage?: string; // base64 compressed screenshot
+  notes?: string;
+}
+
+export interface FrontDeskPermissions {
+  canViewRevenue: boolean;
+  canDeleteMembers: boolean;
+  canTransferMembers: boolean;
+  canFreezeMembers: boolean;
+  canProcessRefunds: boolean;
+  canExportCSV: boolean;
+  canEditPlans: boolean;
+  canManageStaff: boolean;
+  canManageUtilityBills: boolean;
+  canCheckIn: boolean;
+  canRegisterMembers: boolean;
+  canCollectPayments: boolean;
+  canPrintInvoices: boolean;
+  canSendReminders: boolean;
+}
+
+export type StaffDepartment =
+  | "Trainers"
+  | "Front Desk"
+  | "Housekeeping"
+  | "Management"
+  | "Operations";
+
+export type SalaryAgreement =
+  | "1st_of_month"
+  | "flexible_whenever"
+  | "10th_of_month"
+  | "custom_date";
+
 export interface StaffMember {
   id: string;
   name: string;
-  role: "Head Coach" | "Personal Trainer" | "Nutritionist" | "Front Desk Manager" | "Floor Trainer";
+  role: "Head Coach" | "Personal Trainer" | "Nutritionist" | "Front Desk Manager" | "Floor Trainer" | string;
+  department: StaffDepartment;
+  salaryAgreement: SalaryAgreement;
+  customPayoutDate?: string;
+  salaryStatus: "Paid" | "Due" | "Agreed (Flexible)";
+  lastPaidMonth?: string;
   phone: string;
   email: string;
   salary: number;
@@ -479,6 +559,85 @@ const DEFAULT_LOCKERS: Locker[] = Array.from({ length: 24 }, (_, i) => {
   };
 });
 
+export const DEFAULT_FRONTDESK_PERMISSIONS: FrontDeskPermissions = {
+  canViewRevenue: false,
+  canDeleteMembers: false,
+  canTransferMembers: false,
+  canFreezeMembers: false,
+  canProcessRefunds: false,
+  canExportCSV: false,
+  canEditPlans: false,
+  canManageStaff: false,
+  canManageUtilityBills: false,
+  canCheckIn: true,
+  canRegisterMembers: true,
+  canCollectPayments: true,
+  canPrintInvoices: true,
+  canSendReminders: true,
+};
+
+export const DEFAULT_UTILITY_BILLS: UtilityBill[] = [
+  {
+    id: "bill-1",
+    name: "Main Floor Commercial Electricity (Bescom)",
+    category: "Electricity",
+    amount: 14500,
+    billingPeriod: "Aug 2026",
+    dueDate: "2026-08-25",
+    status: "Pending",
+    notes: "High consumption due to HVAC & Cardio zone running 16 hrs/day",
+  },
+  {
+    id: "bill-2",
+    name: "Municipal Water Supply & Tanker",
+    category: "Water",
+    amount: 3200,
+    billingPeriod: "Aug 2026",
+    dueDate: "2026-08-28",
+    status: "Pending",
+    notes: "Showers, steam room, and drinking water dispenser refill",
+  },
+  {
+    id: "bill-3",
+    name: "Facility Lease / Property Rent",
+    category: "Rent",
+    amount: 45000,
+    billingPeriod: "Aug 2026",
+    dueDate: "2026-08-05",
+    status: "Paid",
+    paidDate: "2026-08-04",
+    paymentMethod: "Bank",
+    receiptNumber: "RENT-AUG26-01",
+    notes: "Monthly commercial building lease paid to landlord",
+  },
+  {
+    id: "bill-4",
+    name: "High-Speed Fiber Internet & WiFi",
+    category: "Internet",
+    amount: 2499,
+    billingPeriod: "Aug 2026",
+    dueDate: "2026-08-15",
+    status: "Paid",
+    paidDate: "2026-08-14",
+    paymentMethod: "UPI",
+    receiptNumber: "ACT-884920",
+    notes: "Dedicated 300 Mbps line for members and biometric turnstiles",
+  },
+  {
+    id: "bill-5",
+    name: "HVAC & Treadmill Belt Preventive Maintenance",
+    category: "Maintenance",
+    amount: 5800,
+    billingPeriod: "Aug 2026",
+    dueDate: "2026-08-20",
+    status: "Paid",
+    paidDate: "2026-08-19",
+    paymentMethod: "UPI",
+    receiptNumber: "SRV-9932",
+    notes: "Quarterly lubrication and motor checkup",
+  },
+];
+
 const DEFAULT_SETTINGS: GymSettings = {
   name: "Gold's Gym Mysore",
   ownerName: "Karan Johar",
@@ -494,6 +653,7 @@ const DEFAULT_SETTINGS: GymSettings = {
   invoicePrefix: "PEAK-2026-",
   taxRatePercent: 18,
   membershipPlans: DEFAULT_PLANS,
+  frontDeskPermissions: DEFAULT_FRONTDESK_PERMISSIONS,
   socialLinks: {
     instagram: "https://instagram.com/goldsgymmysore",
     facebook: "https://facebook.com/goldsgymmysore",
@@ -508,7 +668,56 @@ const DEFAULT_SETTINGS: GymSettings = {
     "Welcome to {gym}, {name}! Your {plan} pass is now active. Let's reach your peak potential!",
 };
 
-const DEFAULT_STAFF: StaffMember[] = [];
+const DEFAULT_STAFF: StaffMember[] = [
+  {
+    id: "s-1",
+    name: "Vikram Rathore",
+    role: "Head Coach",
+    department: "Trainers",
+    salaryAgreement: "1st_of_month",
+    salaryStatus: "Due",
+    phone: "+91 98801 23456",
+    email: "vikram@peakrep.in",
+    salary: 35000,
+    shift: "Morning (06:00 AM - 02:00 PM)",
+    status: "On Floor",
+    avatar: "VR",
+    assignedClientsCount: 8,
+    leaveRecords: [],
+  },
+  {
+    id: "s-2",
+    name: "Pooja Hegde",
+    role: "Front Desk Manager",
+    department: "Front Desk",
+    salaryAgreement: "1st_of_month",
+    salaryStatus: "Due",
+    phone: "+91 98802 34567",
+    email: "pooja@peakrep.in",
+    salary: 22000,
+    shift: "Evening (01:00 PM - 09:00 PM)",
+    status: "On Floor",
+    avatar: "PH",
+    assignedClientsCount: 0,
+    leaveRecords: [],
+  },
+  {
+    id: "s-3",
+    name: "Ramesh Gowda",
+    role: "Floor Trainer",
+    department: "Housekeeping",
+    salaryAgreement: "flexible_whenever",
+    salaryStatus: "Agreed (Flexible)",
+    phone: "+91 98803 45678",
+    email: "ramesh@peakrep.in",
+    salary: 14000,
+    shift: "Full Day (07:00 AM - 04:00 PM)",
+    status: "On Floor",
+    avatar: "RG",
+    assignedClientsCount: 0,
+    leaveRecords: [],
+  },
+];
 const DEFAULT_LEADS: Lead[] = [];
 const DEFAULT_BROADCASTS: BroadcastMessage[] = [];
 
@@ -537,6 +746,8 @@ interface GymStoreContextType {
   payments: Payment[];
   staff: StaffMember[];
   settings: GymSettings;
+  membershipPlans: MembershipPlan[];
+  utilityBills: UtilityBill[];
   leads: Lead[];
   workoutPrograms: WorkoutProgram[];
   dietPlans: DietPlan[];
@@ -557,6 +768,7 @@ interface GymStoreContextType {
   checkOutMember: (memberId: string) => void;
   renewMember: (memberId: string, durationMonths: number, planName?: string, paidAmount?: number, paymentMethod?: "UPI" | "Cash" | "Card" | "Bank") => void;
   toggleFreezeMember: (memberId: string) => void;
+  transferMembership: (fromMemberId: string, toMemberId: string, note?: string) => boolean;
 
   // Payment Engine Actions
   recordPayment: (payment: {
@@ -567,15 +779,17 @@ interface GymStoreContextType {
     amount: number;
     category?: "Membership" | "Personal Training" | "Registration";
     notes?: string;
+    receiptImage?: string;
     installmentNumber?: number;
     totalInstallments?: number;
   }) => void;
+  refundPayment: (paymentId: string, refundAmount: number, reason: string) => boolean;
 
-  // Staff CRUD
+  // Staff CRUD & Payroll
   addStaff: (staffMember: Omit<StaffMember, "id" | "leaveRecords" | "assignedClientsCount">) => void;
   updateStaff: (id: string, updates: Partial<StaffMember>) => void;
   deleteStaff: (id: string) => void;
-  payStaffSalary: (staffId: string) => void;
+  payStaffSalary: (staffId: string, paymentMethod?: "UPI" | "Bank" | "Cash" | "Card", receiptNumber?: string, receiptImage?: string) => void;
   toggleStaffStatus: (staffId: string, status: "On Floor" | "Off Duty" | "On Leave") => void;
   approveLeaveRequest: (staffId: string, leaveId: string) => void;
 
@@ -583,6 +797,18 @@ interface GymStoreContextType {
   addPlan: (plan: Omit<MembershipPlan, "id" | "activeCount" | "expiringCount" | "frozenCount" | "upgradeOpportunities">) => void;
   updatePlan: (id: string, updates: Partial<MembershipPlan>) => void;
   deletePlan: (id: string) => void;
+  addMembershipPlan: (plan: Omit<MembershipPlan, "id" | "activeCount" | "expiringCount" | "frozenCount" | "upgradeOpportunities">) => void;
+  updateMembershipPlan: (id: string, updates: Partial<MembershipPlan>) => void;
+  deleteMembershipPlan: (id: string) => void;
+
+  // Utilities & Amenities Bills
+  addUtilityBill: (bill: Omit<UtilityBill, "id">) => void;
+  updateUtilityBill: (id: string, updates: Partial<UtilityBill>) => void;
+  deleteUtilityBill: (id: string) => void;
+  payUtilityBill: (billId: string, paymentMethod?: "UPI" | "Bank" | "Cash" | "Card", receiptNumber?: string, receiptImage?: string) => void;
+
+  // Front Desk RBAC Permissions
+  updateFrontDeskPermission: (key: keyof FrontDeskPermissions, value: boolean) => void;
 
   // Lead CRM Actions
   addLead: (lead: Omit<Lead, "id" | "createdAt">) => void;
@@ -670,13 +896,14 @@ const STORAGE_KEY_PEAKREP = "peakrep_gym_os_v9";
 export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const isHydratedRef = useRef(false);
 
-  // Theme state
-  const [theme, setThemeState] = useState<"dark" | "light">("dark");
+  // Theme state (Default: light)
+  const [theme, setThemeState] = useState<"dark" | "light">("light");
 
   const [members, setMembers] = useState<Member[]>(DEFAULT_MEMBERS);
   const [payments, setPayments] = useState<Payment[]>(DEFAULT_PAYMENTS);
   const [staff, setStaff] = useState<StaffMember[]>(DEFAULT_STAFF);
   const [settings, setSettings] = useState<GymSettings>(DEFAULT_SETTINGS);
+  const [utilityBills, setUtilityBills] = useState<UtilityBill[]>(DEFAULT_UTILITY_BILLS);
   const [leads, setLeads] = useState<Lead[]>(DEFAULT_LEADS);
   const [workoutPrograms, setWorkoutPrograms] = useState<WorkoutProgram[]>(DEFAULT_WORKOUT_PROGRAMS);
   const [dietPlans, setDietPlans] = useState<DietPlan[]>(DEFAULT_DIET_PLANS);
@@ -736,18 +963,19 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       const savedTheme = localStorage.getItem("peakrep_theme");
-      if (savedTheme === "light" || savedTheme === "dark") {
-        setThemeState(savedTheme);
-        if (savedTheme === "dark") document.documentElement.classList.add("dark");
-        else document.documentElement.classList.remove("dark");
-      } else {
+      if (savedTheme === "dark") {
+        setThemeState("dark");
         document.documentElement.classList.add("dark");
+      } else {
+        setThemeState("light");
+        document.documentElement.classList.remove("dark");
       }
 
       const loadedMembers = safeLoad(`${STORAGE_KEY_PEAKREP}_members`, DEFAULT_MEMBERS);
       const loadedPayments = safeLoad(`${STORAGE_KEY_PEAKREP}_payments`, DEFAULT_PAYMENTS);
       const loadedStaff = safeLoad(`${STORAGE_KEY_PEAKREP}_staff`, DEFAULT_STAFF);
       const loadedSettings = safeLoad(`${STORAGE_KEY_PEAKREP}_settings`, DEFAULT_SETTINGS);
+      const loadedUtilityBills = safeLoad(`${STORAGE_KEY_PEAKREP}_utility_bills`, DEFAULT_UTILITY_BILLS);
       const loadedLeads = safeLoad(`${STORAGE_KEY_PEAKREP}_leads`, DEFAULT_LEADS);
       const loadedWorkouts = safeLoad(`${STORAGE_KEY_PEAKREP}_workout_programs`, DEFAULT_WORKOUT_PROGRAMS);
       const loadedDiets = safeLoad(`${STORAGE_KEY_PEAKREP}_diet_plans`, DEFAULT_DIET_PLANS);
@@ -760,6 +988,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setPayments(loadedPayments);
       setStaff(loadedStaff);
       setSettings(loadedSettings);
+      setUtilityBills(loadedUtilityBills);
       setLeads(loadedLeads);
       setWorkoutPrograms(loadedWorkouts);
       setDietPlans(loadedDiets);
@@ -775,6 +1004,147 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isHydratedRef.current = true;
     }
   }, []);
+
+  // Full Instant Supabase Synchronization Routine
+  const syncAllFromCloud = useCallback(async () => {
+    try {
+      const [cloudMembers, cloudPayments, cloudStaff, cloudSettings, cloudPlans, cloudBills] = await Promise.all([
+        fetchMembersFromCloud(),
+        fetchPaymentsFromCloud(),
+        fetchStaffFromCloud(),
+        fetchSettingsFromCloud(),
+        fetchPlansFromCloud(),
+        fetchUtilityBillsFromCloud(),
+      ]);
+
+      if (cloudMembers && cloudMembers.length > 0) {
+        const mapped: Member[] = cloudMembers.map((row: any) => ({
+          id: row.id,
+          name: row.name,
+          phone: row.phone,
+          email: row.email,
+          plan: row.plan || "Monthly Flex",
+          planPrice: Number(row.plan_price) || 3000,
+          collectedAmount: Number(row.collected_amount) || 0,
+          due: Number(row.due) || 0,
+          joinDate: row.join_date,
+          expiry: row.expiry,
+          status: row.status || "Active",
+          avatar: row.avatar,
+          notes: row.notes,
+          attendanceRate: Number(row.attendance_rate) || 100,
+          isCurrentlyInside: Boolean(row.is_currently_inside),
+          checkInTime: row.check_in_time,
+          emergencyContact: row.emergency_contact,
+          healthGoal: row.health_goal,
+          assignedTrainer: row.assigned_trainer,
+          timeline: [],
+          invoices: [],
+          installments: [],
+        }));
+        setMembers((prev) => {
+          const combined = [...mapped, ...prev.filter((p) => !mapped.some((m) => m.id === p.id))];
+          safePersist(`${STORAGE_KEY_PEAKREP}_members`, combined);
+          return combined;
+        });
+      }
+
+      if (cloudPayments && cloudPayments.length > 0) {
+        const mappedP: Payment[] = cloudPayments.map((row: any) => ({
+          id: row.id,
+          memberId: row.member_id,
+          member: row.member_name,
+          date: row.date,
+          method: row.method || "UPI",
+          amount: Number(row.amount) || 0,
+          category: row.category || "Membership",
+          status: row.status || "Paid",
+          invoiceNumber: row.invoice_number,
+          notes: row.notes,
+          receiptImage: row.receipt_image || row.receiptImage || undefined,
+        }));
+        setPayments((prev) => {
+          const combined = [...mappedP, ...prev.filter((p) => !mappedP.some((x) => x.id === p.id))];
+          safePersist(`${STORAGE_KEY_PEAKREP}_payments`, combined);
+          return combined;
+        });
+      }
+
+      if (cloudStaff && cloudStaff.length > 0) {
+        const mappedS: StaffMember[] = cloudStaff.map((row: any) => ({
+          id: row.id,
+          name: row.name,
+          role: row.role,
+          department: row.department || "Trainers",
+          salaryAgreement: row.salary_agreement || "1st_of_month",
+          phone: row.phone,
+          email: row.email,
+          salary: Number(row.salary) || 25000,
+          salaryStatus: row.salary_status || "Due",
+          status: row.status || "On Floor",
+          shift: row.shift || "06:00 AM - 02:00 PM",
+          avatar: row.name.slice(0, 2).toUpperCase(),
+          assignedClientsCount: 0,
+          leaveRecords: [],
+        }));
+        setStaff((prev) => {
+          const combined = [...mappedS, ...prev.filter((p) => !mappedS.some((x) => x.id === p.id))];
+          safePersist(`${STORAGE_KEY_PEAKREP}_staff`, combined);
+          return combined;
+        });
+      }
+
+      if (cloudBills && cloudBills.length > 0) {
+        const mappedB: UtilityBill[] = cloudBills.map((row: any) => ({
+          id: row.id,
+          name: row.name,
+          category: row.category,
+          amount: Number(row.amount) || 0,
+          billingPeriod: row.billing_period,
+          dueDate: row.due_date,
+          status: row.status,
+          paidDate: row.paid_date,
+          paymentMethod: row.payment_method,
+          receiptNumber: row.receipt_number,
+          receiptImage: row.receipt_image || row.receiptImage || undefined,
+          notes: row.notes,
+        }));
+        setUtilityBills((prev) => {
+          const combined = [...mappedB, ...prev.filter((p) => !mappedB.some((x) => x.id === p.id))];
+          safePersist(`${STORAGE_KEY_PEAKREP}_utility_bills`, combined);
+          return combined;
+        });
+      }
+
+      if (cloudSettings) {
+        setSettings((prev) => {
+          const updated = {
+            ...prev,
+            name: cloudSettings.name || prev.name,
+            address: cloudSettings.address || prev.address,
+            phone: cloudSettings.phone || prev.phone,
+            upiVpa: cloudSettings.upi_vpa || prev.upiVpa,
+            currencySymbol: cloudSettings.currency_symbol || prev.currencySymbol,
+          };
+          safePersist(`${STORAGE_KEY_PEAKREP}_settings`, updated);
+          return updated;
+        });
+      }
+    } catch (err) {
+      console.warn("[PeakRep Cloud Sync Warning]:", err);
+    }
+  }, []);
+
+  // Mount Cloud Sync & Live Postgres Realtime Subscription
+  useEffect(() => {
+    syncAllFromCloud();
+    const unsubscribe = subscribeToRealtimeGymChanges(() => {
+      syncAllFromCloud();
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [syncAllFromCloud]);
 
   const setTheme = (newTheme: "dark" | "light") => {
     setThemeState(newTheme);
@@ -801,6 +1171,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => { if (isHydratedRef.current) safePersist(`${STORAGE_KEY_PEAKREP}_payments`, payments); }, [payments]);
   useEffect(() => { if (isHydratedRef.current) safePersist(`${STORAGE_KEY_PEAKREP}_staff`, staff); }, [staff]);
   useEffect(() => { if (isHydratedRef.current) safePersist(`${STORAGE_KEY_PEAKREP}_settings`, settings); }, [settings]);
+  useEffect(() => { if (isHydratedRef.current) safePersist(`${STORAGE_KEY_PEAKREP}_utility_bills`, utilityBills); }, [utilityBills]);
   useEffect(() => { if (isHydratedRef.current) safePersist(`${STORAGE_KEY_PEAKREP}_leads`, leads); }, [leads]);
   useEffect(() => { if (isHydratedRef.current) safePersist(`${STORAGE_KEY_PEAKREP}_workout_programs`, workoutPrograms); }, [workoutPrograms]);
   useEffect(() => { if (isHydratedRef.current) safePersist(`${STORAGE_KEY_PEAKREP}_diet_plans`, dietPlans); }, [dietPlans]);
@@ -1012,6 +1383,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setMembers((prev) => {
       const updated = [newMember, ...prev];
       safePersist(`${STORAGE_KEY_PEAKREP}_members`, updated);
+      syncMemberToCloud(newMember);
       return updated;
     });
 
@@ -1033,6 +1405,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setPayments((prev) => {
         const updated = [newPayment, ...prev];
         safePersist(`${STORAGE_KEY_PEAKREP}_payments`, updated);
+        syncPaymentToCloud(newPayment);
         return updated;
       });
     }
@@ -1049,6 +1422,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (item.due === 0 && (item.status === "Partial" || item.status === "Expired")) {
             item.status = "Active";
           }
+          syncMemberToCloud(item);
           return item;
         }
         return m;
@@ -1062,6 +1436,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setMembers((prev) => {
       const updated = prev.filter((m) => m.id !== id);
       safePersist(`${STORAGE_KEY_PEAKREP}_members`, updated);
+      deleteMemberFromCloud(id);
       return updated;
     });
     if (selectedMember360?.id === id) {
@@ -1075,7 +1450,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setMembers((prev) => {
       const updated = prev.map((m) => {
         if (m.id === memberId) {
-          return {
+          const item = {
             ...m,
             isCurrentlyInside: true,
             checkInTime: timeNow,
@@ -1090,6 +1465,8 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ...m.timeline,
             ],
           };
+          syncMemberToCloud(item);
+          return item;
         }
         return m;
       });
@@ -1103,7 +1480,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setMembers((prev) => {
       const updated = prev.map((m) => {
         if (m.id === memberId) {
-          return {
+          const item = {
             ...m,
             isCurrentlyInside: false,
             timeline: [
@@ -1116,6 +1493,8 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ...m.timeline,
             ],
           };
+          syncMemberToCloud(item);
+          return item;
         }
         return m;
       });
@@ -1275,11 +1654,13 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       installmentIndex: paymentData.installmentNumber,
       totalInstallments: paymentData.totalInstallments,
       notes: paymentData.notes,
+      receiptImage: paymentData.receiptImage,
     };
 
     setPayments((prev) => {
       const updated = [newPayment, ...prev];
       safePersist(`${STORAGE_KEY_PEAKREP}_payments`, updated);
+      syncPaymentToCloud(newPayment);
       return updated;
     });
 
@@ -1343,6 +1724,120 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  // Membership Transfer Action (ADMIN only)
+  const transferMembership = (fromMemberId: string, toMemberId: string, note?: string): boolean => {
+    const fromMember = members.find((m) => m.id === fromMemberId);
+    const toMember = members.find((m) => m.id === toMemberId);
+    if (!fromMember || !toMember) return false;
+
+    const today = new Date().toISOString().split("T")[0];
+
+    setMembers((prev) => {
+      const updated = prev.map((m) => {
+        if (m.id === fromMemberId) {
+          return {
+            ...m,
+            status: "Expired" as MemberStatus,
+            timeline: [
+              {
+                id: `t-tr-from-${Date.now()}`,
+                type: "upgrade" as const,
+                title: `Membership plan (${m.plan}) transferred to ${toMember.name}`,
+                timestamp: "Just now",
+                note: note || `Transferred active validity up to ${m.expiry}`,
+              },
+              ...m.timeline,
+            ],
+          };
+        }
+        if (m.id === toMemberId) {
+          return {
+            ...m,
+            plan: fromMember.plan,
+            expiry: fromMember.expiry,
+            status: "Active" as MemberStatus,
+            timeline: [
+              {
+                id: `t-tr-to-${Date.now()}`,
+                type: "upgrade" as const,
+                title: `Received transferred membership (${fromMember.plan}) from ${fromMember.name}`,
+                timestamp: "Just now",
+                note: note || `Valid until ${fromMember.expiry}`,
+              },
+              ...m.timeline,
+            ],
+          };
+        }
+        return m;
+      });
+      safePersist(`${STORAGE_KEY_PEAKREP}_members`, updated);
+      return updated;
+    });
+
+    return true;
+  };
+
+  // Payment Refund Action (ADMIN only)
+  const refundPayment = (paymentId: string, refundAmount: number, reason: string): boolean => {
+    const targetPayment = payments.find((p) => p.id === paymentId);
+    if (!targetPayment || refundAmount <= 0) return false;
+
+    const today = new Date().toISOString().split("T")[0];
+    const refundInvoiceNum = `REF-${Date.now().toString().slice(-6)}`;
+
+    const refundEntry: Payment = {
+      id: `p-ref-${Date.now()}`,
+      memberId: targetPayment.memberId,
+      member: targetPayment.member,
+      date: today,
+      method: targetPayment.method,
+      amount: -Math.abs(refundAmount),
+      category: targetPayment.category,
+      status: "Paid",
+      invoiceNumber: refundInvoiceNum,
+      notes: `Refund processed: ${reason} (Ref: ${targetPayment.invoiceNumber})`,
+    };
+
+    setPayments((prev) => {
+      const updated = [refundEntry, ...prev];
+      safePersist(`${STORAGE_KEY_PEAKREP}_payments`, updated);
+      return updated;
+    });
+
+    if (targetPayment.memberId) {
+      setMembers((prev) => {
+        const updated = prev.map((m) => {
+          if (m.id === targetPayment.memberId) {
+            const adjustedCollected = Math.max(0, m.collectedAmount - refundAmount);
+            const adjustedDue = Math.max(0, m.planPrice - adjustedCollected);
+            return {
+              ...m,
+              collectedAmount: adjustedCollected,
+              due: adjustedDue,
+              status: adjustedDue > 0 ? ("Partial" as MemberStatus) : m.status,
+              timeline: [
+                {
+                  id: `t-ref-${Date.now()}`,
+                  type: "payment" as const,
+                  title: `Refund issued: -${settings.currencySymbol}${refundAmount.toLocaleString("en-IN")}`,
+                  timestamp: "Just now",
+                  amount: -refundAmount,
+                  note: `Reason: ${reason}`,
+                },
+                ...m.timeline,
+              ],
+            };
+          }
+          return m;
+        });
+        safePersist(`${STORAGE_KEY_PEAKREP}_members`, updated);
+        return updated;
+      });
+    }
+
+    return true;
+  };
+
   // Staff CRUD
   const addStaff = (staffData: Omit<StaffMember, "id" | "leaveRecords" | "assignedClientsCount">) => {
     const initials = staffData.name
@@ -1361,13 +1856,21 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setStaff((prev) => {
       const updated = [...prev, newStaff];
       safePersist(`${STORAGE_KEY_PEAKREP}_staff`, updated);
+      syncStaffToCloud(newStaff);
       return updated;
     });
   };
 
   const updateStaff = (id: string, updates: Partial<StaffMember>) => {
     setStaff((prev) => {
-      const updated = prev.map((s) => (s.id === id ? { ...s, ...updates } : s));
+      const updated = prev.map((s) => {
+        if (s.id === id) {
+          const item = { ...s, ...updates };
+          syncStaffToCloud(item);
+          return item;
+        }
+        return s;
+      });
       safePersist(`${STORAGE_KEY_PEAKREP}_staff`, updated);
       return updated;
     });
@@ -1377,35 +1880,59 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setStaff((prev) => {
       const updated = prev.filter((s) => s.id !== id);
       safePersist(`${STORAGE_KEY_PEAKREP}_staff`, updated);
+      deleteStaffFromCloud(id);
       return updated;
     });
   };
 
-  const payStaffSalary = (staffId: string) => {
+  const payStaffSalary = (
+    staffId: string,
+    paymentMethod: "UPI" | "Bank" | "Cash" | "Card" = "Bank",
+    receiptNumber?: string,
+    receiptImage?: string
+  ) => {
     const targetStaff = staff.find((s) => s.id === staffId);
     if (!targetStaff) return;
 
+    const invoiceNumber = receiptNumber || `PAY-${Date.now().toString().slice(-4)}`;
     const paymentEntry: Payment = {
       id: `p-${Date.now()}`,
       member: `Staff: ${targetStaff.name}`,
       date: new Date().toISOString().split("T")[0],
-      method: "Bank",
+      method: paymentMethod,
       amount: targetStaff.salary,
       category: "Personal Training",
       status: "Paid",
-      invoiceNumber: `PAY-${Date.now().toString().slice(-4)}`,
+      invoiceNumber,
       notes: `Monthly payroll compensation for ${targetStaff.name} (${targetStaff.role})`,
+      receiptImage,
     };
     setPayments((prev) => {
       const updated = [paymentEntry, ...prev];
       safePersist(`${STORAGE_KEY_PEAKREP}_payments`, updated);
+      syncPaymentToCloud(paymentEntry);
+      return updated;
+    });
+
+    setStaff((prev) => {
+      const updated = prev.map((s) => (s.id === staffId ? { ...s, salaryStatus: "Paid" as const } : s));
+      safePersist(`${STORAGE_KEY_PEAKREP}_staff`, updated);
+      const updatedStaffMember = updated.find((s) => s.id === staffId);
+      if (updatedStaffMember) syncStaffToCloud(updatedStaffMember);
       return updated;
     });
   };
 
   const toggleStaffStatus = (staffId: string, status: "On Floor" | "Off Duty" | "On Leave") => {
     setStaff((prev) => {
-      const updated = prev.map((s) => (s.id === staffId ? { ...s, status } : s));
+      const updated = prev.map((s) => {
+        if (s.id === staffId) {
+          const item = { ...s, status };
+          syncStaffToCloud(item);
+          return item;
+        }
+        return s;
+      });
       safePersist(`${STORAGE_KEY_PEAKREP}_staff`, updated);
       return updated;
     });
@@ -1445,6 +1972,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         membershipPlans: [...prev.membershipPlans, newPlan],
       };
       safePersist(`${STORAGE_KEY_PEAKREP}_settings`, updated);
+      syncPlanToCloud(newPlan);
       return updated;
     });
   };
@@ -1453,9 +1981,14 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings((prev) => {
       const updated = {
         ...prev,
-        membershipPlans: prev.membershipPlans.map((p) =>
-          p.id === id ? { ...p, ...updates } : p
-        ),
+        membershipPlans: prev.membershipPlans.map((p) => {
+          if (p.id === id) {
+            const item = { ...p, ...updates };
+            syncPlanToCloud(item);
+            return item;
+          }
+          return p;
+        }),
       };
       safePersist(`${STORAGE_KEY_PEAKREP}_settings`, updated);
       return updated;
@@ -1469,6 +2002,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         membershipPlans: prev.membershipPlans.filter((p) => p.id !== id),
       };
       safePersist(`${STORAGE_KEY_PEAKREP}_settings`, updated);
+      deletePlanFromCloud(id);
       return updated;
     });
   };
@@ -2024,6 +2558,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings((prev) => {
       const updated = { ...prev, ...newSettings };
       safePersist(`${STORAGE_KEY_PEAKREP}_settings`, updated);
+      syncSettingsToCloud(updated);
       return updated;
     });
   };
@@ -2032,6 +2567,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings((prev) => {
       const updated = { ...prev, logoUrl: logoBase64 };
       safePersist(`${STORAGE_KEY_PEAKREP}_settings`, updated);
+      syncSettingsToCloud(updated);
       return updated;
     });
   };
@@ -2040,6 +2576,90 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings((prev) => {
       const updated = { ...prev, logoUrl: "" };
       safePersist(`${STORAGE_KEY_PEAKREP}_settings`, updated);
+      syncSettingsToCloud(updated);
+      return updated;
+    });
+  };
+
+  // Utilities & Amenities Actions
+  const addUtilityBill = (billData: Omit<UtilityBill, "id">) => {
+    const newBill: UtilityBill = {
+      ...billData,
+      id: `bill-${Date.now()}`,
+    };
+    setUtilityBills((prev) => {
+      const updated = [newBill, ...prev];
+      safePersist(`${STORAGE_KEY_PEAKREP}_utility_bills`, updated);
+      syncUtilityBillToCloud(newBill);
+      return updated;
+    });
+  };
+
+  const updateUtilityBill = (id: string, updates: Partial<UtilityBill>) => {
+    setUtilityBills((prev) => {
+      const updated = prev.map((b) => {
+        if (b.id === id) {
+          const item = { ...b, ...updates };
+          syncUtilityBillToCloud(item);
+          return item;
+        }
+        return b;
+      });
+      safePersist(`${STORAGE_KEY_PEAKREP}_utility_bills`, updated);
+      return updated;
+    });
+  };
+
+  const deleteUtilityBill = (id: string) => {
+    setUtilityBills((prev) => {
+      const updated = prev.filter((b) => b.id !== id);
+      safePersist(`${STORAGE_KEY_PEAKREP}_utility_bills`, updated);
+      deleteUtilityBillFromCloud(id);
+      return updated;
+    });
+  };
+
+  const payUtilityBill = (
+    billId: string,
+    paymentMethod: "UPI" | "Bank" | "Cash" | "Card" = "UPI",
+    receiptNumber?: string,
+    receiptImage?: string
+  ) => {
+    const todayStr = new Date().toISOString().split("T")[0];
+    setUtilityBills((prev) => {
+      const updated = prev.map((b) => {
+        if (b.id === billId) {
+          const item: UtilityBill = {
+            ...b,
+            status: "Paid",
+            paidDate: todayStr,
+            paymentMethod,
+            receiptNumber: receiptNumber || `RCP-${Date.now().toString().slice(-4)}`,
+            receiptImage: receiptImage || b.receiptImage,
+          };
+          syncUtilityBillToCloud(item);
+          return item;
+        }
+        return b;
+      });
+      safePersist(`${STORAGE_KEY_PEAKREP}_utility_bills`, updated);
+      return updated;
+    });
+  };
+
+  // Front Desk RBAC Dynamic Delegation
+  const updateFrontDeskPermission = (key: keyof FrontDeskPermissions, value: boolean) => {
+    setSettings((prev) => {
+      const currentPerms = prev.frontDeskPermissions || DEFAULT_FRONTDESK_PERMISSIONS;
+      const updated = {
+        ...prev,
+        frontDeskPermissions: {
+          ...currentPerms,
+          [key]: value,
+        },
+      };
+      safePersist(`${STORAGE_KEY_PEAKREP}_settings`, updated);
+      syncSettingsToCloud(updated);
       return updated;
     });
   };
@@ -2049,6 +2669,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPayments(DEFAULT_PAYMENTS);
     setStaff(DEFAULT_STAFF);
     setSettings(DEFAULT_SETTINGS);
+    setUtilityBills(DEFAULT_UTILITY_BILLS);
     setLeads(DEFAULT_LEADS);
     setWorkoutPrograms(DEFAULT_WORKOUT_PROGRAMS);
     setDietPlans(DEFAULT_DIET_PLANS);
@@ -2061,6 +2682,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     safePersist(`${STORAGE_KEY_PEAKREP}_payments`, DEFAULT_PAYMENTS);
     safePersist(`${STORAGE_KEY_PEAKREP}_staff`, DEFAULT_STAFF);
     safePersist(`${STORAGE_KEY_PEAKREP}_settings`, DEFAULT_SETTINGS);
+    safePersist(`${STORAGE_KEY_PEAKREP}_utility_bills`, DEFAULT_UTILITY_BILLS);
     safePersist(`${STORAGE_KEY_PEAKREP}_leads`, DEFAULT_LEADS);
     safePersist(`${STORAGE_KEY_PEAKREP}_workout_programs`, DEFAULT_WORKOUT_PROGRAMS);
     safePersist(`${STORAGE_KEY_PEAKREP}_diet_plans`, DEFAULT_DIET_PLANS);
@@ -2080,6 +2702,8 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         payments,
         staff,
         settings,
+        membershipPlans: settings.membershipPlans || DEFAULT_PLANS,
+        utilityBills,
         leads,
         workoutPrograms,
         dietPlans,
@@ -2098,7 +2722,9 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         checkOutMember,
         renewMember,
         toggleFreezeMember,
+        transferMembership,
         recordPayment,
+        refundPayment,
         addStaff,
         updateStaff,
         deleteStaff,
@@ -2108,6 +2734,14 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addPlan,
         updatePlan,
         deletePlan,
+        addMembershipPlan: addPlan,
+        updateMembershipPlan: updatePlan,
+        deleteMembershipPlan: deletePlan,
+        addUtilityBill,
+        updateUtilityBill,
+        deleteUtilityBill,
+        payUtilityBill,
+        updateFrontDeskPermission,
         addLead,
         updateLeadStage,
         convertLeadToMember,

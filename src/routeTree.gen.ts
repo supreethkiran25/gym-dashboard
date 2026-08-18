@@ -10,7 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as FrontdeskRouteImport } from './routes/frontdesk'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
+import { Route as AdminMembersRouteImport } from './routes/admin.members'
+import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
+import { Route as AdminPlansRouteImport } from './routes/admin.plans'
+import { Route as AdminReportsRouteImport } from './routes/admin.reports'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminStaffRouteImport } from './routes/admin.staff'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analytics'
 import { Route as DashboardBillingRouteImport } from './routes/dashboard.billing'
@@ -23,16 +34,79 @@ import { Route as DashboardRemindersRouteImport } from './routes/dashboard.remin
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard.settings'
 import { Route as DashboardStaffRouteImport } from './routes/dashboard.staff'
 import { Route as DashboardWorkoutsRouteImport } from './routes/dashboard.workouts'
+import { Route as FrontdeskIndexRouteImport } from './routes/frontdesk.index'
+import { Route as FrontdeskAnalyticsRouteImport } from './routes/frontdesk.analytics'
+import { Route as FrontdeskCheckinRouteImport } from './routes/frontdesk.checkin'
+import { Route as FrontdeskMembersRouteImport } from './routes/frontdesk.members'
+import { Route as FrontdeskPaymentsRouteImport } from './routes/frontdesk.payments'
+import { Route as FrontdeskPlansRouteImport } from './routes/frontdesk.plans'
+import { Route as FrontdeskRenewalsRouteImport } from './routes/frontdesk.renewals'
+import { Route as FrontdeskStaffRouteImport } from './routes/frontdesk.staff'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
+} as any)
+const FrontdeskRoute = FrontdeskRouteImport.update({
+  id: '/frontdesk',
+  path: '/frontdesk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMembersRoute = AdminMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPlansRoute = AdminPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReportsRoute = AdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminStaffRoute = AdminStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => AdminRoute,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
@@ -94,10 +168,60 @@ const DashboardWorkoutsRoute = DashboardWorkoutsRouteImport.update({
   path: '/workouts',
   getParentRoute: () => DashboardRoute,
 } as any)
+const FrontdeskIndexRoute = FrontdeskIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
+const FrontdeskAnalyticsRoute = FrontdeskAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
+const FrontdeskCheckinRoute = FrontdeskCheckinRouteImport.update({
+  id: '/checkin',
+  path: '/checkin',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
+const FrontdeskMembersRoute = FrontdeskMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
+const FrontdeskPaymentsRoute = FrontdeskPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
+const FrontdeskPlansRoute = FrontdeskPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
+const FrontdeskRenewalsRoute = FrontdeskRenewalsRouteImport.update({
+  id: '/renewals',
+  path: '/renewals',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
+const FrontdeskStaffRoute = FrontdeskStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
+  '/frontdesk': typeof FrontdeskRouteWithChildren
+  '/login': typeof LoginRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/members': typeof AdminMembersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/plans': typeof AdminPlansRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/staff': typeof AdminStaffRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/leads': typeof DashboardLeadsRoute
@@ -109,10 +233,27 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/workouts': typeof DashboardWorkoutsRoute
+  '/frontdesk/analytics': typeof FrontdeskAnalyticsRoute
+  '/frontdesk/checkin': typeof FrontdeskCheckinRoute
+  '/frontdesk/members': typeof FrontdeskMembersRoute
+  '/frontdesk/payments': typeof FrontdeskPaymentsRoute
+  '/frontdesk/plans': typeof FrontdeskPlansRoute
+  '/frontdesk/renewals': typeof FrontdeskRenewalsRoute
+  '/frontdesk/staff': typeof FrontdeskStaffRoute
+  '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/frontdesk/': typeof FrontdeskIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/members': typeof AdminMembersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/plans': typeof AdminPlansRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/staff': typeof AdminStaffRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/leads': typeof DashboardLeadsRoute
@@ -124,12 +265,31 @@ export interface FileRoutesByTo {
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/workouts': typeof DashboardWorkoutsRoute
+  '/frontdesk/analytics': typeof FrontdeskAnalyticsRoute
+  '/frontdesk/checkin': typeof FrontdeskCheckinRoute
+  '/frontdesk/members': typeof FrontdeskMembersRoute
+  '/frontdesk/payments': typeof FrontdeskPaymentsRoute
+  '/frontdesk/plans': typeof FrontdeskPlansRoute
+  '/frontdesk/renewals': typeof FrontdeskRenewalsRoute
+  '/frontdesk/staff': typeof FrontdeskStaffRoute
+  '/admin': typeof AdminIndexRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/frontdesk': typeof FrontdeskIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
+  '/frontdesk': typeof FrontdeskRouteWithChildren
+  '/login': typeof LoginRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/members': typeof AdminMembersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/plans': typeof AdminPlansRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/staff': typeof AdminStaffRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/leads': typeof DashboardLeadsRoute
@@ -141,13 +301,32 @@ export interface FileRoutesById {
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/workouts': typeof DashboardWorkoutsRoute
+  '/frontdesk/analytics': typeof FrontdeskAnalyticsRoute
+  '/frontdesk/checkin': typeof FrontdeskCheckinRoute
+  '/frontdesk/members': typeof FrontdeskMembersRoute
+  '/frontdesk/payments': typeof FrontdeskPaymentsRoute
+  '/frontdesk/plans': typeof FrontdeskPlansRoute
+  '/frontdesk/renewals': typeof FrontdeskRenewalsRoute
+  '/frontdesk/staff': typeof FrontdeskStaffRoute
+  '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/frontdesk/': typeof FrontdeskIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/dashboard'
+    | '/frontdesk'
+    | '/login'
+    | '/admin/analytics'
+    | '/admin/members'
+    | '/admin/payments'
+    | '/admin/plans'
+    | '/admin/reports'
+    | '/admin/settings'
+    | '/admin/staff'
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/leads'
@@ -159,10 +338,27 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/staff'
     | '/dashboard/workouts'
+    | '/frontdesk/analytics'
+    | '/frontdesk/checkin'
+    | '/frontdesk/members'
+    | '/frontdesk/payments'
+    | '/frontdesk/plans'
+    | '/frontdesk/renewals'
+    | '/frontdesk/staff'
+    | '/admin/'
     | '/dashboard/'
+    | '/frontdesk/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/login'
+    | '/admin/analytics'
+    | '/admin/members'
+    | '/admin/payments'
+    | '/admin/plans'
+    | '/admin/reports'
+    | '/admin/settings'
+    | '/admin/staff'
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/leads'
@@ -174,11 +370,30 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/staff'
     | '/dashboard/workouts'
+    | '/frontdesk/analytics'
+    | '/frontdesk/checkin'
+    | '/frontdesk/members'
+    | '/frontdesk/payments'
+    | '/frontdesk/plans'
+    | '/frontdesk/renewals'
+    | '/frontdesk/staff'
+    | '/admin'
     | '/dashboard'
+    | '/frontdesk'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/dashboard'
+    | '/frontdesk'
+    | '/login'
+    | '/admin/analytics'
+    | '/admin/members'
+    | '/admin/payments'
+    | '/admin/plans'
+    | '/admin/reports'
+    | '/admin/settings'
+    | '/admin/staff'
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/leads'
@@ -190,12 +405,24 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/staff'
     | '/dashboard/workouts'
+    | '/frontdesk/analytics'
+    | '/frontdesk/checkin'
+    | '/frontdesk/members'
+    | '/frontdesk/payments'
+    | '/frontdesk/plans'
+    | '/frontdesk/renewals'
+    | '/frontdesk/staff'
+    | '/admin/'
     | '/dashboard/'
+    | '/frontdesk/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   DashboardRoute: typeof DashboardRouteWithChildren
+  FrontdeskRoute: typeof FrontdeskRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -207,12 +434,89 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/frontdesk': {
+      id: '/frontdesk'
+      path: '/frontdesk'
+      fullPath: '/frontdesk'
+      preLoaderRoute: typeof FrontdeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/analytics': {
+      id: '/admin/analytics'
+      path: '/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AdminAnalyticsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/members': {
+      id: '/admin/members'
+      path: '/members'
+      fullPath: '/admin/members'
+      preLoaderRoute: typeof AdminMembersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/plans': {
+      id: '/admin/plans'
+      path: '/plans'
+      fullPath: '/admin/plans'
+      preLoaderRoute: typeof AdminPlansRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reports': {
+      id: '/admin/reports'
+      path: '/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminReportsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/staff': {
+      id: '/admin/staff'
+      path: '/staff'
+      fullPath: '/admin/staff'
+      preLoaderRoute: typeof AdminStaffRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/dashboard/': {
       id: '/dashboard/'
@@ -298,8 +602,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardWorkoutsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/frontdesk/': {
+      id: '/frontdesk/'
+      path: '/'
+      fullPath: '/frontdesk/'
+      preLoaderRoute: typeof FrontdeskIndexRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
+    '/frontdesk/analytics': {
+      id: '/frontdesk/analytics'
+      path: '/analytics'
+      fullPath: '/frontdesk/analytics'
+      preLoaderRoute: typeof FrontdeskAnalyticsRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
+    '/frontdesk/checkin': {
+      id: '/frontdesk/checkin'
+      path: '/checkin'
+      fullPath: '/frontdesk/checkin'
+      preLoaderRoute: typeof FrontdeskCheckinRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
+    '/frontdesk/members': {
+      id: '/frontdesk/members'
+      path: '/members'
+      fullPath: '/frontdesk/members'
+      preLoaderRoute: typeof FrontdeskMembersRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
+    '/frontdesk/payments': {
+      id: '/frontdesk/payments'
+      path: '/payments'
+      fullPath: '/frontdesk/payments'
+      preLoaderRoute: typeof FrontdeskPaymentsRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
+    '/frontdesk/plans': {
+      id: '/frontdesk/plans'
+      path: '/plans'
+      fullPath: '/frontdesk/plans'
+      preLoaderRoute: typeof FrontdeskPlansRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
+    '/frontdesk/renewals': {
+      id: '/frontdesk/renewals'
+      path: '/renewals'
+      fullPath: '/frontdesk/renewals'
+      preLoaderRoute: typeof FrontdeskRenewalsRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
+    '/frontdesk/staff': {
+      id: '/frontdesk/staff'
+      path: '/staff'
+      fullPath: '/frontdesk/staff'
+      preLoaderRoute: typeof FrontdeskStaffRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
   }
 }
+
+interface AdminRouteChildren {
+  AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminMembersRoute: typeof AdminMembersRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminPlansRoute: typeof AdminPlansRoute
+  AdminReportsRoute: typeof AdminReportsRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminStaffRoute: typeof AdminStaffRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminMembersRoute: AdminMembersRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminPlansRoute: AdminPlansRoute,
+  AdminReportsRoute: AdminReportsRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminStaffRoute: AdminStaffRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface DashboardRouteChildren {
   DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
@@ -335,9 +719,38 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
   DashboardRouteChildren,
 )
 
+interface FrontdeskRouteChildren {
+  FrontdeskAnalyticsRoute: typeof FrontdeskAnalyticsRoute
+  FrontdeskCheckinRoute: typeof FrontdeskCheckinRoute
+  FrontdeskMembersRoute: typeof FrontdeskMembersRoute
+  FrontdeskPaymentsRoute: typeof FrontdeskPaymentsRoute
+  FrontdeskPlansRoute: typeof FrontdeskPlansRoute
+  FrontdeskRenewalsRoute: typeof FrontdeskRenewalsRoute
+  FrontdeskStaffRoute: typeof FrontdeskStaffRoute
+  FrontdeskIndexRoute: typeof FrontdeskIndexRoute
+}
+
+const FrontdeskRouteChildren: FrontdeskRouteChildren = {
+  FrontdeskAnalyticsRoute: FrontdeskAnalyticsRoute,
+  FrontdeskCheckinRoute: FrontdeskCheckinRoute,
+  FrontdeskMembersRoute: FrontdeskMembersRoute,
+  FrontdeskPaymentsRoute: FrontdeskPaymentsRoute,
+  FrontdeskPlansRoute: FrontdeskPlansRoute,
+  FrontdeskRenewalsRoute: FrontdeskRenewalsRoute,
+  FrontdeskStaffRoute: FrontdeskStaffRoute,
+  FrontdeskIndexRoute: FrontdeskIndexRoute,
+}
+
+const FrontdeskRouteWithChildren = FrontdeskRoute._addFileChildren(
+  FrontdeskRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   DashboardRoute: DashboardRouteWithChildren,
+  FrontdeskRoute: FrontdeskRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
