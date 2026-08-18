@@ -36,6 +36,7 @@ import { Route as DashboardStaffRouteImport } from './routes/dashboard.staff'
 import { Route as DashboardWorkoutsRouteImport } from './routes/dashboard.workouts'
 import { Route as FrontdeskIndexRouteImport } from './routes/frontdesk.index'
 import { Route as FrontdeskAnalyticsRouteImport } from './routes/frontdesk.analytics'
+import { Route as FrontdeskBroadcastRouteImport } from './routes/frontdesk.broadcast'
 import { Route as FrontdeskCheckinRouteImport } from './routes/frontdesk.checkin'
 import { Route as FrontdeskMembersRouteImport } from './routes/frontdesk.members'
 import { Route as FrontdeskPaymentsRouteImport } from './routes/frontdesk.payments'
@@ -178,6 +179,11 @@ const FrontdeskAnalyticsRoute = FrontdeskAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => FrontdeskRoute,
 } as any)
+const FrontdeskBroadcastRoute = FrontdeskBroadcastRouteImport.update({
+  id: '/broadcast',
+  path: '/broadcast',
+  getParentRoute: () => FrontdeskRoute,
+} as any)
 const FrontdeskCheckinRoute = FrontdeskCheckinRouteImport.update({
   id: '/checkin',
   path: '/checkin',
@@ -234,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/workouts': typeof DashboardWorkoutsRoute
   '/frontdesk/analytics': typeof FrontdeskAnalyticsRoute
+  '/frontdesk/broadcast': typeof FrontdeskBroadcastRoute
   '/frontdesk/checkin': typeof FrontdeskCheckinRoute
   '/frontdesk/members': typeof FrontdeskMembersRoute
   '/frontdesk/payments': typeof FrontdeskPaymentsRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/workouts': typeof DashboardWorkoutsRoute
   '/frontdesk/analytics': typeof FrontdeskAnalyticsRoute
+  '/frontdesk/broadcast': typeof FrontdeskBroadcastRoute
   '/frontdesk/checkin': typeof FrontdeskCheckinRoute
   '/frontdesk/members': typeof FrontdeskMembersRoute
   '/frontdesk/payments': typeof FrontdeskPaymentsRoute
@@ -302,6 +310,7 @@ export interface FileRoutesById {
   '/dashboard/staff': typeof DashboardStaffRoute
   '/dashboard/workouts': typeof DashboardWorkoutsRoute
   '/frontdesk/analytics': typeof FrontdeskAnalyticsRoute
+  '/frontdesk/broadcast': typeof FrontdeskBroadcastRoute
   '/frontdesk/checkin': typeof FrontdeskCheckinRoute
   '/frontdesk/members': typeof FrontdeskMembersRoute
   '/frontdesk/payments': typeof FrontdeskPaymentsRoute
@@ -339,6 +348,7 @@ export interface FileRouteTypes {
     | '/dashboard/staff'
     | '/dashboard/workouts'
     | '/frontdesk/analytics'
+    | '/frontdesk/broadcast'
     | '/frontdesk/checkin'
     | '/frontdesk/members'
     | '/frontdesk/payments'
@@ -371,6 +381,7 @@ export interface FileRouteTypes {
     | '/dashboard/staff'
     | '/dashboard/workouts'
     | '/frontdesk/analytics'
+    | '/frontdesk/broadcast'
     | '/frontdesk/checkin'
     | '/frontdesk/members'
     | '/frontdesk/payments'
@@ -406,6 +417,7 @@ export interface FileRouteTypes {
     | '/dashboard/staff'
     | '/dashboard/workouts'
     | '/frontdesk/analytics'
+    | '/frontdesk/broadcast'
     | '/frontdesk/checkin'
     | '/frontdesk/members'
     | '/frontdesk/payments'
@@ -616,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrontdeskAnalyticsRouteImport
       parentRoute: typeof FrontdeskRoute
     }
+    '/frontdesk/broadcast': {
+      id: '/frontdesk/broadcast'
+      path: '/broadcast'
+      fullPath: '/frontdesk/broadcast'
+      preLoaderRoute: typeof FrontdeskBroadcastRouteImport
+      parentRoute: typeof FrontdeskRoute
+    }
     '/frontdesk/checkin': {
       id: '/frontdesk/checkin'
       path: '/checkin'
@@ -721,6 +740,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 
 interface FrontdeskRouteChildren {
   FrontdeskAnalyticsRoute: typeof FrontdeskAnalyticsRoute
+  FrontdeskBroadcastRoute: typeof FrontdeskBroadcastRoute
   FrontdeskCheckinRoute: typeof FrontdeskCheckinRoute
   FrontdeskMembersRoute: typeof FrontdeskMembersRoute
   FrontdeskPaymentsRoute: typeof FrontdeskPaymentsRoute
@@ -732,6 +752,7 @@ interface FrontdeskRouteChildren {
 
 const FrontdeskRouteChildren: FrontdeskRouteChildren = {
   FrontdeskAnalyticsRoute: FrontdeskAnalyticsRoute,
+  FrontdeskBroadcastRoute: FrontdeskBroadcastRoute,
   FrontdeskCheckinRoute: FrontdeskCheckinRoute,
   FrontdeskMembersRoute: FrontdeskMembersRoute,
   FrontdeskPaymentsRoute: FrontdeskPaymentsRoute,

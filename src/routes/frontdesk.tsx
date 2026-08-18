@@ -14,6 +14,7 @@ import {
   Layers,
   BarChart3,
   Zap,
+  Radio,
 } from "lucide-react";
 import { useAuth } from "../lib/auth-context";
 import { useGymStore } from "../lib/gym-store";
@@ -25,6 +26,7 @@ import { RecordPaymentModal } from "../components/RecordPaymentModal";
 import { DynamicUPIQRModal } from "../components/dashboard/DynamicUPIQRModal";
 import { InvoiceModal } from "../components/dashboard/InvoiceModal";
 import { Member360Sheet } from "../components/dashboard/Member360Sheet";
+import { BroadcastModal } from "../components/BroadcastModal";
 
 export const Route = createFileRoute("/frontdesk")({
   component: FrontDeskLayoutWrapper,
@@ -44,6 +46,7 @@ const FRONT_DESK_NAV_ITEMS = [
   { to: "/frontdesk/members", label: "Members", icon: Users },
   { to: "/frontdesk/renewals", label: "Renewals", icon: UserCheck },
   { to: "/frontdesk/payments", label: "Counter Payments", icon: CreditCard },
+  { to: "/frontdesk/broadcast", label: "Broadcasts", icon: Radio },
 ] as const;
 
 function FrontDeskLayout() {
@@ -54,6 +57,7 @@ function FrontDeskLayout() {
     settings,
     setIsAddMemberOpen,
     setIsRecordPaymentOpen,
+    setIsBroadcastModalOpen,
     openUPIQRModal,
     theme,
     toggleTheme,
@@ -261,6 +265,15 @@ function FrontDeskLayout() {
             </button>
 
             <button
+              onClick={() => setIsBroadcastModalOpen(true)}
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-muted text-xs font-medium transition"
+              title="Launch announcement with flyer image"
+            >
+              <Radio className="h-3.5 w-3.5 text-emerald" />
+              <span>Broadcast</span>
+            </button>
+
+            <button
               onClick={() => openUPIQRModal(1500, "Walk-in Guest", "Gym Day Pass")}
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-muted text-xs font-medium transition"
             >
@@ -323,6 +336,7 @@ function FrontDeskLayout() {
       <DynamicUPIQRModal />
       <Member360Sheet />
       <InvoiceModal />
+      <BroadcastModal />
     </div>
   );
 }

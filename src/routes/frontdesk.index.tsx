@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Phone,
   UserCheck,
+  Radio,
 } from "lucide-react";
 import { useGymStore, Member } from "../lib/gym-store";
 import { toast } from "sonner";
@@ -31,6 +32,7 @@ function FrontDeskDashboardIndex() {
     settings,
     setIsAddMemberOpen,
     setIsRecordPaymentOpen,
+    setIsBroadcastModalOpen,
     checkInMember,
     checkOutMember,
     setSelectedMember360,
@@ -97,6 +99,15 @@ function FrontDeskDashboardIndex() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsBroadcastModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-canvas hover:bg-muted text-xs font-medium text-foreground transition"
+              title="Send broadcast message with flyer image"
+            >
+              <Radio className="h-4 w-4 text-emerald" />
+              <span>Broadcast</span>
+            </button>
+
             <button
               onClick={() => openUPIQRModal(1500, "Walk-in Guest", "Day Pass")}
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-canvas hover:bg-muted text-xs font-medium text-foreground transition"

@@ -6,8 +6,11 @@ import {
   Phone,
   CreditCard,
   MessageCircle,
+  FileText,
+  Download,
 } from "lucide-react";
 import { useGymStore, Member } from "../lib/gym-store";
+import { generateRenewalNoticePDF, sharePDFDocument } from "../lib/pdf-generator";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/frontdesk/renewals")({
@@ -43,15 +46,33 @@ function FrontDeskRenewalsPage() {
       m.phone.includes(searchQuery)
   );
 
-  const handleSendWhatsApp = (m: Member) => {
-    const text = encodeURIComponent(
-      `Hi ${m.name}, your ${m.plan} membership at ${settings.name} ${
+  const handleSendWhatsApp = async (m: Member) => {
+    try {
+      const pdf = generateRenewalNoticePDF(m, settings);
+      const text = `Hi ${m.name}, your ${m.plan} membership at ${settings.name} ${
         m.status === "Expired" ? "has expired" : `is expiring on ${m.expiry}`
-      }. Please visit the front desk or reply here to renew your pass!`
-    );
-    const cleanPhone = m.phone.replace(/[^0-9]/g, "");
-    window.open(`https://wa.me/${cleanPhone}?text=${text}`, "_blank");
-    toast.success(`Sent WhatsApp reminder to ${m.name}`);
+      }. Please visit the front desk or reply here to renew your pass!`;
+
+      await sharePDFDocument({
+        title: `Renewal Notice - ${m.name}`,
+        text,
+        fileName: `Renewal_Notice_${m.name.replace(/\s+/g, "_")}.pdf`,
+        pdfDoc: pdf,
+        phoneNumber: m.phone,
+      });
+    } catch {
+      toast.error("Failed to dispatch PDF renewal notice");
+    }
+  };
+
+  const handleDownloadRenewalPDF = (m: Member) => {
+    try {
+      const pdf = generateRenewalNoticePDF(m, settings);
+      pdf.save(`Renewal_Notice_${m.name.replace(/\s+/g, "_")}.pdf`);
+      toast.success(`Downloaded Renewal Notice for ${m.name}`);
+    } catch {
+      toast.error("Failed to generate PDF");
+    }
   };
 
   const handleInstantRenew = (m: Member) => {
@@ -182,10 +203,18 @@ function FrontDeskRenewalsPage() {
                         <button
                           onClick={() => handleSendWhatsApp(member)}
                           className="flex items-center gap-1 px-2.5 py-1 rounded-md border border-border hover:bg-muted text-xs font-medium text-foreground transition"
-                          title="Send WhatsApp Reminder"
+                          title="Send official renewal notice PDF via WhatsApp"
                         >
                           <Phone className="h-3 w-3 text-emerald" />
-                          <span>WhatsApp</span>
+                          <span>WhatsApp (PDF)</span>
+                        </button>
+
+                        <button
+                          onClick={() => handleDownloadRenewalPDF(member)}
+                          className="p-1.5 rounded-md border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition"
+                          title="Download Renewal Notice PDF"
+                        >
+                          <Download className="h-3.5 w-3.5" />
                         </button>
 
                         <button

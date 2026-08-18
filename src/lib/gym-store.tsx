@@ -317,6 +317,7 @@ export interface BroadcastMessage {
   scheduledFor?: string;
   sentAt?: string;
   createdAt: string;
+  imageAttachment?: string; // base64 compressed flyer / poster image
 }
 
 export interface GymLocation {
@@ -875,6 +876,8 @@ interface GymStoreContextType {
   setActiveInvoicePayment: (payment: Payment | null) => void;
   isCommandPaletteOpen: boolean;
   setIsCommandPaletteOpen: (open: boolean) => void;
+  isBroadcastModalOpen: boolean;
+  setIsBroadcastModalOpen: (open: boolean) => void;
   isSettingsOpen: boolean;
   setIsSettingsOpen: (open: boolean) => void;
   activeSettingsTab: string;
@@ -927,6 +930,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [activeInvoicePayment, setActiveInvoicePayment] = useState<Payment | null>(null);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [activeSettingsTab, setActiveSettingsTab] = useState("profile");
   const [editingMember, setEditingMember] = useState<Member | null>(null);
@@ -2792,6 +2796,8 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveInvoicePayment,
         isCommandPaletteOpen,
         setIsCommandPaletteOpen,
+        isBroadcastModalOpen,
+        setIsBroadcastModalOpen,
         isSettingsOpen,
         setIsSettingsOpen,
         activeSettingsTab,
